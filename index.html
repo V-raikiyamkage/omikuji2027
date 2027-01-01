@@ -420,6 +420,11 @@
 
     <div id="feedback" class="feedback"></div>
 
+    <!-- ここを追加 -->
+    <div id="explanationArea" style="display: none; margin-top: 15px;">
+      <img id="explanationImage" src="" alt="解説" style="max-width: 100%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+    </div>
+
     <div id="shareArea" class="share-area">
       <a id="shareBtn" class="x-share-btn" href="#" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24">
@@ -736,7 +741,12 @@
 
         if (isDaidaikichi) {
           feedback.textContent = "✨ 奇跡成就！正解は「大大吉」です！ ✨";
-          image: "大大吉解説.png";//
+          
+          const expImg = document.getElementById("explanationImage");
+          const expArea = document.getElementById("explanationArea");
+          expImg.src = "大大吉解説.png";
+          expArea.style.display = "block";
+          
           feedback.className = "feedback gold-correct";
           triggerParticles("gold");
         } else if (isDaidaikyo) {
