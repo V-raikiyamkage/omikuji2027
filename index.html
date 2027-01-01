@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>おみくじ謎解き</title>
+  <style>
+    body {
+      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", sans-serif;
+      text-align: center;
+      background-color: #f7f3e9;
+      color: #333;
+      padding: 40px 20px;
+      margin: 0;
+      overflow-x: hidden;
+      position: relative;
+      transition: background 1.2s ease, background-color 1.2s ease;
+    }
+
+    /* === 大大吉：神々しい黄金背景 === */
+    body.gold-mode {
+      background: radial-gradient(circle at 50% 30%, #fffbe0 0%, #ffe082 45%, #ffd54f 80%, #ffca28 100%);
+      background-attachment: fixed;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      position: relative;
+      z-index: 10;
+      transition: transform 0.4s ease, box-shadow 1s ease;
+    }
+
+    /* 大大吉中のコンテナの輝き */
+    body.gold-mode .container {
+      box-shadow: 0 0 35px rgba(255, 193, 7, 0.45), 0 8px 30px rgba(0, 0, 0, 0.08);
+      border: 1px solid rgba(255, 215, 0, 0.4);
+    }
+
+    /* 画面激震（大大凶出現時の瞬間演出） */
+    .container.earthquake {
+      animation: heavyShake 0.6s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes heavyShake {
+      10%, 90% { transform: translate3d(-3px, 2px, 0) rotate(-1deg); }
+      20%, 80% { transform: translate3d(5px, -4px, 0) rotate(2deg); }
+      30%, 50%, 70% { transform: translate3d(-7px, 5px, 0) rotate(-2deg); }
+      40%, 60% { transform: translate3d(7px, -5px, 0) rotate(1deg); }
+    }
+
+    h1 {
+      color: #b22222;
+      margin-top: 0;
+    }
+    .draw-btn, .check-btn {
+      background-color: #b22222;
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(178, 34, 34, 0.25);
+      transition: transform 0.1s, background-color 0.2s;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .draw-btn:hover, .check-btn:hover {
+      background-color: #8b1a1a;
+    }
+    .draw-btn:active, .check-btn:active {
+      transform: scale(0.96);
+    }
+
+    .card-area {
+      margin: 25px 0 15px;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .card-image {
+      max-width: 240px;
+      max-height: 300px;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+      display: none;
+      position: relative;
+      z-index: 5;
+    }
+
+    /* === 大大吉（黄金の神々しいオーラ） === */
+    .card-image.gold-card {
+      display: block;
+      animation: secretSummonGold 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards, goldenPulse 2s infinite alternate ease-in-out 1.2s;
+      border: 2px solid #fff5b8;
+    }
+    @keyframes secretSummonGold {
+      0% { transform: scale(0.3) rotate(-15deg); filter: brightness(4) drop-shadow(0 0 50px #ffea79); opacity: 0; }
+      50% { transform: scale(1.15) rotate(4deg); filter: brightness(2) drop-shadow(0 0 40px #ffb300); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); filter: brightness(1) drop-shadow(0 0 25px rgba(255, 215, 0, 0.9)); }
+    }
+    @keyframes goldenPulse {
+      0% { box-shadow: 0 0 20px #ffd700, 0 0 40px #ff9800; transform: scale(1); }
+      100% { box-shadow: 0 0 35px #fff176, 0 0 60px #ff6f00, 0 0 90px rgba(255, 215, 0, 0.6); transform: scale(1.02); }
+    }
+
+    /* === 大大凶（ダークオーラ演出・引き直し可能） === */
+    .card-image.dark-card {
+      display: block;
+      animation: secretSummonDark 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards, darkPulse 1.8s infinite alternate ease-in-out 1.2s;
+      border: 2px solid #4a0e17;
+    }
+    @keyframes secretSummonDark {
+      0% { transform: scale(1.8) rotate(20deg); filter: invert(1) drop-shadow(0 0 60px #ff0000); opacity: 0; }
+      50% { transform: scale(0.9) rotate(-6deg); filter: brightness(0.4) drop-shadow(0 0 50px #990000); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); filter: brightness(0.9) drop-shadow(0 0 30px #ff1744); }
+    }
+    @keyframes darkPulse {
+      0% { box-shadow: 0 0 20px #ff1744, 0 0 40px #4a0000; transform: scale(1); }
+      100% { box-shadow: 0 0 40px #d50000, 0 0 70px #210005, 0 0 100px rgba(0, 0, 0, 0.9); transform: scale(1.03); }
+    }
+
+    /* 暗転カットイン */
+    .cutin-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1000;
+      transition: opacity 0.3s ease;
+    }
+    .cutin-overlay.active {
+      opacity: 0.85;
+    }
+
+    /* 閃光 */
+    .flash-bang {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1001;
+    }
+    .flash-bang.flash-gold {
+      background: radial-gradient(circle, #ffffff 10%, #ffd700 80%);
+      animation: flashAnim 0.7s ease-out forwards;
+    }
+    .flash-bang.flash-blood {
+      background: radial-gradient(circle, #ff5252 20%, #4a0000 85%);
+      animation: flashAnim 0.8s ease-out forwards;
+    }
+    @keyframes flashAnim {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .sparkle-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .answer-form {
+      display: none;
+      margin-top: 20px;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+    .answer-input {
+      width: 80%;
+      max-width: 260px;
+      padding: 10px 14px;
+      font-size: 18px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      box-sizing: border-box;
+      text-align: center;
+    }
+    .answer-input:focus {
+      border-color: #b22222;
+    }
+    .answer-input.gold-focus:focus {
+      border-color: #ffd700;
+      box-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+    }
+    .answer-input.dark-focus:focus {
+      border-color: #d50000;
+      box-shadow: 0 0 12px rgba(213, 0, 0, 0.7);
+    }
+
+    .hint {
+      font-size: 13px;
+      color: #888;
+      margin: 0;
+    }
+    .feedback {
+      margin-top: 15px;
+      font-size: 20px;
+      font-weight: bold;
+      min-height: 28px;
+    }
+    .feedback.correct {
+      color: #2e7d32;
+    }
+    .feedback.gold-correct {
+      color: #d48806;
+      text-shadow: 0 0 8px rgba(255, 215, 0, 0.6);
+      font-size: 22px;
+      animation: popIn 0.4s ease;
+    }
+    .feedback.dark-correct {
+      color: #990000;
+      text-shadow: 0 0 10px rgba(255, 0, 0, 0.7);
+      font-size: 22px;
+      animation: popIn 0.4s ease;
+    }
+    .feedback.incorrect {
+      color: #c62828;
+    }
+
+    .share-area {
+      margin-top: 15px;
+      display: none;
+      animation: popIn 0.35s ease;
+    }
+    .x-share-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: #0f1419;
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 22px;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 50px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      transition: background-color 0.2s, transform 0.1s;
+    }
+    .x-share-btn:hover {
+      background-color: #272c30;
+    }
+    .x-share-btn:active {
+      transform: scale(0.96);
+    }
+    .x-share-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    /* === 運勢一覧表 === */
+    .fortune-guide {
+      margin-top: 25px;
+      text-align: left;
+      border: 1px solid #ebd9c8;
+      border-radius: 10px;
+      background-color: #fffdfa;
+      overflow: hidden;
+    }
+    .fortune-guide summary {
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #8b1a1a;
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color 0.2s;
+    }
+    .fortune-guide summary::-webkit-details-marker {
+      display: none;
+    }
+    .fortune-guide summary:hover {
+      background-color: #fbf1e7;
+    }
+    .fortune-guide summary::after {
+      content: "▼";
+      font-size: 11px;
+      transition: transform 0.2s;
+    }
+    .fortune-guide[open] summary::after {
+      transform: rotate(180deg);
+    }
+    .fortune-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .fortune-table th, .fortune-table td {
+      padding: 10px 14px;
+      border-top: 1px solid #f0e6dc;
+    }
+    .fortune-table th {
+      background-color: #faf4ed;
+      color: #666;
+      font-weight: normal;
+      width: 25%;
+      text-align: center;
+    }
+    .fortune-table td {
+      color: #444;
+      line-height: 1.4;
+    }
+    .fortune-name {
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .fortune-ruby {
+      font-size: 11px;
+      color: #888;
+      display: block;
+    }
+
+    .row-gold {
+      background: linear-gradient(90deg, #fffbeb, #ffffff);
+    }
+    .row-gold .fortune-name {
+      color: #b8860b;
+    }
+    .badge-gold {
+      display: inline-block;
+      font-size: 10px;
+      background: #ffd700;
+      color: #5c4300;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-weight: bold;
+      margin-left: 4px;
+    }
+
+    .row-dark {
+      background: linear-gradient(90deg, #ffebee, #ffffff);
+    }
+    .row-dark .fortune-name {
+      color: #990000;
+    }
+    .badge-dark {
+      display: inline-block;
+      font-size: 10px;
+      background: #212121;
+      color: #ff5252;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-weight: bold;
+      margin-left: 4px;
+    }
+
+    .credit-footer {
+      margin-top: 35px;
+      font-size: 14px;
+      color: #777;
+    }
+    .credit-footer a {
+      color: #b22222;
+      text-decoration: none;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .credit-footer a:hover {
+      text-decoration: underline;
+      opacity: 0.8;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cutinOverlay" class="cutin-overlay"></div>
+  <div id="flashBang" class="flash-bang"></div>
+  <canvas id="sparkleCanvas" class="sparkle-canvas"></canvas>
+
+  <div class="container" id="mainContainer">
+    <h1>おみくじ謎解き</h1>
+    <p>おみくじを引こう</p>
+
+    <div>
+      <button class="draw-btn" id="drawBtn">札を引く</button>
+    </div>
+
+    <div class="card-area">
+      <img id="cardImage" class="card-image" src="" alt="引いた札">
+    </div>
+
+    <form class="answer-form" id="answerForm">
+      <input type="text" id="answerInput" class="answer-input" placeholder="大吉 / 吉 / 凶..." autocomplete="off">
+      <p class="hint">入力後、Enterキーで判定できます</p>
+      <button type="submit" class="check-btn">判定する</button>
+    </form>
+
+    <div id="feedback" class="feedback"></div>
+
+    <div id="shareArea" class="share-area">
+      <a id="shareBtn" class="x-share-btn" href="#" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+        </svg>
+        結果をポストする
+      </a>
+    </div>
+
+    <!-- 運勢一覧表 -->
+    <details class="fortune-guide">
+      <summary>📜 運勢の順番・一覧表を見る</summary>
+      <table class="fortune-table">
+        <tbody>
+          <tr class="row-gold">
+            <th>
+              <span class="fortune-name">大大吉</span><span class="badge-gold">幻</span>
+              <span class="fortune-ruby">だいだいきち</span>
+            </th>
+            <td>滅多に出会えない至高の強運。願いがすべて成就する奇跡の吉兆。</td>
+          </tr>
+          <tr>
+            <th>
+              <span class="fortune-name">大吉</span>
+              <span class="fortune-ruby">だいきち</span>
+            </th>
+            <td>最上級の幸運。何事もうまく進む最高の運気。</td>
+          </tr>
+          <tr>
+            <th>
+              <span class="fortune-name">中吉</span>
+              <span class="fortune-ruby">ちゅうきち</span>
+            </th>
+            <td>大吉に次ぐ強い幸運。順調に物事が運びます。</td>
+          </tr>
+          <tr>
+            <th>
+              <span class="fortune-name">小吉</span>
+              <span class="fortune-ruby">しょうきち</span>
+            </th>
+            <td>ささやかな幸せに恵まれる安定した運勢。</td>
+          </tr>
+          <tr>
+            <th>
+              <span class="fortune-name">吉</span>
+              <span class="fortune-ruby">きち</span>
+            </th>
+            <td>平穏で良い状態。日々の努力が実を結びます。</td>
+          </tr>
+          <tr>
+            <th>
+              <span class="fortune-name">末吉</span>
+              <span class="fortune-ruby">すえきち</span>
+            </th>
+            <td>今は控えめでも、末（将来）に向けて開けていく運気。</td>
+          </tr>
+          <tr>
+            <th>
+              <span class="fortune-name">凶</span>
+              <span class="fortune-ruby">きょう</span>
+            </th>
+            <td>要注意の時期。慎重に行動すれば好転します。</td>
+          </tr>
+          <tr>
+            <th>
+              <span class="fortune-name">大凶</span>
+              <span class="fortune-ruby">だいきょう</span>
+            </th>
+            <td>どん底の運気。これ以上悪くならないため、ここから急上昇の兆し。</td>
+          </tr>
+          <tr class="row-dark">
+            <th>
+              <span class="fortune-name">大大凶</span><span class="badge-dark">禁断</span>
+              <span class="fortune-ruby">だいだいきょう</span>
+            </th>
+            <td>欲に溺れに注意</td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
+
+    <div class="credit-footer">
+      システム制作: <a href="https://x.com/V_raikiyamkage" target="_blank" rel="noopener noreferrer">山蔭ライキ</a><br>
+      謎制作: <a href="https://x.com/Yuma_nazo0130?s=20" target="_blank" rel="noopener noreferrer">ゆーまさん</a>
+    </div>
+  </div>
+
+  <script>
+    const cardList = [
+      { image: "大吉.png", answers: ["大吉", "だいきち", "daikichi"] },
+      { image: "中吉.png", answers: ["中吉", "ちゅうきち", "chukichi"] },
+      { image: "小吉.png", answers: ["小吉", "しょうきち", "shokichi"] },
+      { image: "吉.png", answers: ["吉", "きち", "kichi"] },
+      { image: "末吉.png", answers: ["末吉", "すえきち", "suekichi"] },
+      { image: "凶.png", answers: ["凶", "きょう", "kyo"] },
+      { image: "大凶.png", answers: ["大凶", "だいきょう", "daikyo"] }
+    ];
+
+    // 隠しカード
+    const daidaikichiCard = {
+      image: "大大吉.png",
+      answers: ["大大吉", "だいだいきち", "daidaikichi"]
+    };
+    const daidaikyoCard = {
+      image: "大大凶.png",
+      answers: ["大大凶", "だいだいきょう", "daidaikyo"]
+    };
+
+    const drawBtn = document.getElementById("drawBtn");
+    const cardImage = document.getElementById("cardImage");
+    const answerForm = document.getElementById("answerForm");
+    const answerInput = document.getElementById("answerInput");
+    const feedback = document.getElementById("feedback");
+    const shareArea = document.getElementById("shareArea");
+    const shareBtn = document.getElementById("shareBtn");
+    const mainContainer = document.getElementById("mainContainer");
+    const cutinOverlay = document.getElementById("cutinOverlay");
+    const flashBang = document.getElementById("flashBang");
+    const sparkleCanvas = document.getElementById("sparkleCanvas");
+    const ctx = sparkleCanvas.getContext("2d");
+
+    let currentCard = null;
+
+    // === パーティクル ===
+    let particles = [];
+    let animationFrameId = null;
+
+    function resizeCanvas() {
+      sparkleCanvas.width = window.innerWidth;
+      sparkleCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function triggerParticles(type = "gold") {
+      particles = [];
+      const count = type === "gold" ? 80 : 100;
+      const centerX = window.innerWidth / 2;
+      const centerY = window.innerHeight / 2;
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 8 + 3;
+        const isGold = (type === "gold");
+
+        let color = isGold 
+          ? (Math.random() > 0.3 ? "#ffd700" : "#ffffff")
+          : (Math.random() > 0.4 ? "#ff1744" : "#260205");
+
+        particles.push({
+          x: centerX,
+          y: centerY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (isGold ? 2 : 0),
+          size: Math.random() * 6 + 2,
+          color: color,
+          alpha: 1,
+          gravity: isGold ? 0.12 : 0.2,
+          decay: Math.random() * 0.015 + 0.01,
+          shadowColor: isGold ? "#ffb300" : "#ff0000"
+        });
+      }
+
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      animateParticles();
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, sparkleCanvas.width, sparkleCanvas.height);
+      particles.forEach((p, index) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(index, 1);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = p.shadowColor;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      });
+
+      if (particles.length > 0) {
+        animationFrameId = requestAnimationFrame(animateParticles);
+      }
+    }
+
+    function renderCard(card, specialMode = null) {
+      currentCard = card;
+      cardImage.src = currentCard.image;
+      cardImage.style.display = "block";
+
+      cardImage.className = "card-image";
+      answerInput.className = "answer-input";
+
+      // 大大吉なら背景を金色に、それ以外なら通常背景に戻す
+      if (specialMode === "gold") {
+        document.body.classList.add("gold-mode");
+        cardImage.classList.add("gold-card");
+        answerInput.classList.add("gold-focus");
+      } else {
+        document.body.classList.remove("gold-mode");
+        if (specialMode === "dark") {
+          cardImage.classList.add("dark-card");
+          answerInput.classList.add("dark-focus");
+        }
+      }
+
+      answerForm.style.display = "flex";
+      answerInput.value = "";
+      feedback.textContent = "";
+      feedback.className = "feedback";
+      shareArea.style.display = "none";
+      answerInput.focus();
+
+      drawBtn.textContent = "別の札を引く";
+    }
+
+    // === 大大吉召喚（5回ダブルタップ）===
+    function summonDaidaikichi() {
+      cutinOverlay.classList.add("active");
+      drawBtn.disabled = true;
+
+      setTimeout(() => {
+        flashBang.className = "flash-bang flash-gold";
+        triggerParticles("gold");
+        renderCard(daidaikichiCard, "gold");
+        cutinOverlay.classList.remove("active");
+        drawBtn.disabled = false;
+      }, 350);
+    }
+
+    // === 大大凶召喚（10回ダブルタップ）===
+    function summonDaidaikyo() {
+      cutinOverlay.classList.add("active");
+      drawBtn.disabled = true;
+
+      // 画面の激震演出
+      mainContainer.classList.remove("earthquake");
+      void mainContainer.offsetWidth;
+      mainContainer.classList.add("earthquake");
+
+      setTimeout(() => {
+        flashBang.className = "flash-bang flash-blood";
+        triggerParticles("dark");
+        renderCard(daidaikyoCard, "dark");
+        cutinOverlay.classList.remove("active");
+        drawBtn.disabled = false;
+      }, 400);
+    }
+
+    function drawRandomCard() {
+      const randomIndex = Math.floor(Math.random() * cardList.length);
+      renderCard(cardList[randomIndex], null);
+    }
+
+    // === ダブルタップ判定 ===
+    let doubleTapCount = 0;
+    let lastTapTime = 0;
+    let resetTimer = null;
+
+    drawBtn.addEventListener("click", () => {
+      const now = Date.now();
+      const diff = now - lastTapTime;
+
+      if (diff > 0 && diff < 380) {
+        doubleTapCount++;
+
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          doubleTapCount = 0;
+        }, 2200);
+
+        // 10回ダブルタップ：大大凶
+        if (doubleTapCount >= 10) {
+          doubleTapCount = 0;
+          clearTimeout(resetTimer);
+          summonDaidaikyo();
+          lastTapTime = now;
+          return;
+        }
+
+        // 5回ダブルタップ：大大吉
+        if (doubleTapCount === 5) {
+          summonDaidaikichi();
+          lastTapTime = now;
+          return;
+        }
+      }
+
+      lastTapTime = now;
+      drawRandomCard();
+    });
+
+    // === 解答判定 ===
+    answerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!currentCard) return;
+
+      const userRawAnswer = answerInput.value.trim().toLowerCase();
+      const isCorrect = currentCard.answers.some(ans => ans.toLowerCase() === userRawAnswer);
+
+      if (isCorrect) {
+        const isDaidaikichi = (currentCard === daidaikichiCard);
+        const isDaidaikyo = (currentCard === daidaikyoCard);
+
+        if (isDaidaikichi) {
+          feedback.textContent = "✨ 奇跡成就！正解は「大大吉」です！ ✨";
+          feedback.className = "feedback gold-correct";
+          triggerParticles("gold");
+        } else if (isDaidaikyo) {
+          feedback.textContent = "欲に溺れすぎに注意";
+          feedback.className = "feedback dark-correct";
+          triggerParticles("dark");
+        } else {
+          feedback.textContent = `⭕ 正解！これは「${currentCard.answers[0]}」の絵札です！`;
+          feedback.className = "feedback correct";
+        }
+
+        updateShareButton(currentCard.answers[0], isDaidaikichi, isDaidaikyo);
+        shareArea.style.display = "block";
+      } else {
+        feedback.textContent = "❌ 違いそうです…もう一度考えてみよう！";
+        feedback.className = "feedback incorrect";
+      }
+    });
+
+    // === X（Twitter）シェア ===
+    function updateShareButton(cardName, isDaidaikichi = false, isDaidaikyo = false) {
+      let postText = "";
+      if (isDaidaikichi) {
+        postText = `【幻の大大吉】おみくじ絵札当てクイズで奇跡の「大大吉」を当てました！✨\nあらゆる願望が叶う最高の吉兆！`;
+      } else if (isDaidaikyo) {
+        postText = `【禁断の大大凶】おみくじ絵札当てクイズで禁断の「大大凶」を引き当ててしまいました…欲に溺れすぎに注意`;
+      } else {
+        postText = `おみくじ絵札当てクイズで「${cardName}」の絵札を正解しました！🎯`;
+      }
+
+      const shareUrl = "https://example.com";
+      const hashtags = "おみく,謎解き,おみくじ";
+      const twitterIntent = `https://twitter.com/intent/tweet?text=${encodeURIComponent(postText)}&url=${encodeURIComponent(shareUrl)}&hashtags=${encodeURIComponent(hashtags)}`;
+      shareBtn.href = twitterIntent;
+    }
+  </script>
+</body>
+</html>
+
